@@ -1,0 +1,21 @@
+// Runs locally in JavaScript for Automation, only on explicit connection.
+function run(args) {
+  const accounts = Application("Mail").accounts()
+  if (!args.length) return JSON.stringify(accounts.map(a => ({
+    id: a.id(), name: a.name(), address: a.emailAddresses()[0]
+  })))
+  const account = accounts.find(a => a.id() === args[0])
+  if (!account) throw Error("Account unavailable")
+  const box = account.mailboxes().find(m => /^inbox$/i.test(m.name()))
+  if (!box) throw Error("Inbox unavailable")
+  const items = box.messages.whose({dateReceived:{_greaterThan:new Date(+args[1])}})()
+  const offset = +args[2]
+  const messages = []
+  for (const item of items.slice(offset,offset+150)) {
+    const subject = item.subject() || ""
+    const from = item.sender() || ""
+    if (!/appli|interview|offer|recruit|assess|next step|candid|opportunity|interest|position|screen|challenge|hiring|career|ashby|greenhouse|lever.co|workday|talent|job|follow.up|update|schedule|team|chat/i.test(subject+" "+from)) continue
+    messages.push({id:String(item.id()),from,subject,date:item.dateReceived().toISOString(),preview:String(item.content()||"").slice(0,900)})
+  }
+  return JSON.stringify({messages,next:items.length>offset+150?offset+150:null})
+}
