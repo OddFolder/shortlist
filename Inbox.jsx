@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Inbox as Tray,
 } from "lucide-react";
+import { ask, embedded, demo } from "./web-session";
 const names = { gmail: "Gmail", outlook: "Outlook", apple: "Apple Mail" };
 const stages = ["Applied", "Assessment", "Interview", "Offer", "Closed"];
 function Review({ e, jobs, review }) {
@@ -193,211 +194,233 @@ export default function Inbox({ close, mail, setMail, api, jobs, set }) {
             </button>
           </div>
           <p className="lede">
-            Connect your email to find application updates from the past 90
-            days. Review changes before they reach your tracker.
+            {demo
+              ? "Try updating a job from this fictional message. Real inbox connections are available on your Mac."
+              : "Connect your email to find application updates from the past 90 days. Review changes before they reach your tracker."}
           </p>
-          {mail.accounts.map((a) => (
-            <div className="connection" key={a.provider}>
-              <div className="row">
-                <b>
-                  {names[a.provider]} · {a.address}
-                </b>
-                <button
-                  onClick={() =>
-                    confirm(
-                      "Remove this connection and its local email history? Your job statuses will stay unchanged.",
-                    ) &&
-                    run("Disconnecting…", async () =>
-                      setMail(
-                        await api("mail/disconnect", { provider: a.provider }),
-                      ),
-                    )
-                  }
-                >
-                  Disconnect
-                </button>
-              </div>
-              <small>
-                {a.busy
-                  ? "Checking…"
-                  : a.more
-                    ? "More mail to check"
-                    : a.last
-                      ? "Last checked " + new Date(a.last).toLocaleString()
-                      : "Ready to sync"}
-              </small>
-              {a.error && <p className="error">{a.error}</p>}
-            </div>
-          ))}
-          {mail.accounts.length > 0 && (
-            <button
-              className="primary"
-              onClick={() => run("Checking messages…", sync)}
-            >
-              <RefreshCw />
-              Sync now
-            </button>
-          )}
-          <div className="providers">
-            {Object.keys(names)
-              .filter((p) => !mail.accounts.some((a) => a.provider === p))
-              .map((p) => (
-                <button
-                  key={p}
-                  aria-label={names[p]}
-                  aria-expanded={provider === p}
-                  className={"outline " + (provider === p ? "chosen" : "")}
-                  onClick={() => {
-                    P(provider === p ? "" : p);
-                    E("");
-                    N("");
-                  }}
-                >
-                  <span className={"providerIcon " + p}>
-                    <Mail />
-                  </span>
-                  <div>
-                    {names[p]}
-                    <small>
-                      {p === "apple"
-                        ? "Use a mailbox on this Mac"
-                        : p === "gmail"
-                          ? "Connect a Google account"
-                          : "Connect a Microsoft account"}
-                    </small>
-                  </div>
-                  <ChevronRight />
-                </button>
-              ))}
-          </div>
-          {!provider && !mail.accounts.length && (
-            <small>
-              Apple Mail needs no OAuth setup. Shortlist checks for updates
-              every 15 minutes while open.
-            </small>
-          )}
-          {provider && (
-            <form
-              className="question"
-              key={provider}
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                const fields = Object.fromEntries(
-                  new FormData(ev.currentTarget),
-                );
-                run("Connecting…", async () => {
-                  const r = await api("mail/connect", { provider, ...fields });
-                  if (r.url) {
-                    location.assign(r.url);
-                    return;
-                  }
-                  setMail(r);
-                  P("");
-                  await sync();
-                });
-              }}
-            >
-              <b>Connect {names[provider]}</b>
-              {provider === "apple" ? (
-                <>
-                  <p>
-                    Choose a Gmail or Outlook account configured in Apple Mail.
-                    Allow macOS Automation access when prompted. Shortlist reads
-                    the selected Inbox only.
-                  </p>
-                  {!accounts.length ? (
+          {!demo && (
+            <>
+              {" "}
+              {mail.accounts.map((a) => (
+                <div className="connection" key={a.provider}>
+                  <div className="row">
+                    <b>
+                      {names[a.provider]} · {a.address}
+                    </b>
                     <button
-                      className="outline"
-                      type="button"
-                      onClick={() =>
-                        run("Looking for accounts…", async () => {
-                          const a = await api("mail/apple", {});
-                          A(a);
-                          if (!a.length)
-                            E("Add an account in Apple Mail first.");
-                        })
+                      onClick={async () =>
+                        (await ask(
+                          "Remove this connection and its local email history? Your job statuses will stay unchanged.",
+                        )) &&
+                        run("Disconnecting…", async () =>
+                          setMail(
+                            await api("mail/disconnect", {
+                              provider: a.provider,
+                            }),
+                          ),
+                        )
                       }
                     >
-                      List Mail accounts
+                      Disconnect
                     </button>
-                  ) : (
-                    <select name="account" required>
-                      <option value="">Select an account</option>
-                      {accounts.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name} · {a.address}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </>
-              ) : (
-                <>
-                  {provider === "gmail" ? (
-                    <p>
-                      In{" "}
-                      <a
-                        href="https://console.cloud.google.com/auth/clients"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Google Cloud ↗
-                      </a>
-                      , enable Gmail API, configure the audience and add
-                      yourself as a test user if testing. Create a Desktop app
-                      OAuth client with Gmail read-only access.
-                    </p>
-                  ) : (
-                    <>
-                      <p>
-                        In{" "}
-                        <a
-                          href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Microsoft Entra ↗
-                        </a>
-                        , register an app for organizational and personal
-                        accounts. Add delegated Mail.Read and User.Read. Under
-                        Mobile and desktop applications add this redirect URI.
-                      </p>
-                      <code>{mail.redirect}</code>
-                    </>
-                  )}
-                  <label>
-                    Application client ID
-                    <input name="client" autoComplete="off" required />
-                  </label>
-                  {provider === "gmail" && (
-                    <label>
-                      Desktop client secret
-                      <input
-                        type="password"
-                        name="secret"
-                        autoComplete="off"
-                        required
-                      />
-                    </label>
-                  )}
+                  </div>
                   <small>
-                    Use app credentials, never your mailbox password. Shortlist
-                    stores credentials in macOS Keychain.
+                    {a.busy
+                      ? "Checking…"
+                      : a.more
+                        ? "More mail to check"
+                        : a.last
+                          ? "Last checked " + new Date(a.last).toLocaleString()
+                          : "Ready to sync"}
                   </small>
-                </>
-              )}
-              <p>
-                Matching happens locally. Shortlist saves relevant subjects,
-                senders, dates and short excerpts on this Mac. No mail goes to
-                Codex.
-              </p>
-              {(provider !== "apple" || accounts.length > 0) && (
-                <button type="submit" className="primary">
-                  Connect {names[provider]}
-                  <ChevronRight />
+                  {a.error && <p className="error">{a.error}</p>}
+                </div>
+              ))}
+              {mail.accounts.length > 0 && (
+                <button
+                  className="primary"
+                  onClick={() => run("Checking messages…", sync)}
+                >
+                  <RefreshCw />
+                  Sync now
                 </button>
               )}
-            </form>
+              <div className="providers">
+                {Object.keys(names)
+                  .filter((p) => !mail.accounts.some((a) => a.provider === p))
+                  .map((p) => (
+                    <button
+                      key={p}
+                      aria-label={names[p]}
+                      aria-expanded={provider === p}
+                      className={"outline " + (provider === p ? "chosen" : "")}
+                      onClick={() => {
+                        P(provider === p ? "" : p);
+                        E("");
+                        N("");
+                      }}
+                    >
+                      <span className={"providerIcon " + p}>
+                        <Mail />
+                      </span>
+                      <div>
+                        {names[p]}
+                        <small>
+                          {p === "apple"
+                            ? "Use a mailbox on this Mac"
+                            : p === "gmail"
+                              ? "Connect a Google account"
+                              : "Connect a Microsoft account"}
+                        </small>
+                      </div>
+                      <ChevronRight />
+                    </button>
+                  ))}
+              </div>
+              {!provider && !mail.accounts.length && (
+                <small>
+                  Apple Mail needs no OAuth setup. Shortlist checks for updates
+                  every 15 minutes while open.
+                </small>
+              )}
+              {provider && (
+                <form
+                  className="question"
+                  key={provider}
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    const fields = Object.fromEntries(
+                      new FormData(ev.currentTarget),
+                    );
+                    run("Connecting…", async () => {
+                      const r = await api("mail/connect", {
+                        provider,
+                        ...fields,
+                      });
+                      if (r.url) {
+                        if (embedded) {
+                          const tab = window.open(r.url, "_blank");
+                          if (!tab)
+                            throw Error(
+                              "Allow pop-ups to connect mail, then try again.",
+                            );
+                          tab.opener = null;
+                          N(
+                            "Finish signing in on the new tab, then return here.",
+                          );
+                        } else location.assign(r.url);
+                        return;
+                      }
+                      setMail(r);
+                      P("");
+                      await sync();
+                    });
+                  }}
+                >
+                  <b>Connect {names[provider]}</b>
+                  {provider === "apple" ? (
+                    <>
+                      <p>
+                        Choose a Gmail or Outlook account configured in Apple
+                        Mail. Allow macOS Automation access when prompted.
+                        Shortlist reads the selected Inbox only.
+                      </p>
+                      {!accounts.length ? (
+                        <button
+                          className="outline"
+                          type="button"
+                          onClick={() =>
+                            run("Looking for accounts…", async () => {
+                              const a = await api("mail/apple", {});
+                              A(a);
+                              if (!a.length)
+                                E("Add an account in Apple Mail first.");
+                            })
+                          }
+                        >
+                          List Mail accounts
+                        </button>
+                      ) : (
+                        <select name="account" required>
+                          <option value="">Select an account</option>
+                          {accounts.map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.name} · {a.address}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {provider === "gmail" ? (
+                        <p>
+                          In{" "}
+                          <a
+                            href="https://console.cloud.google.com/auth/clients"
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Google Cloud ↗
+                          </a>
+                          , enable Gmail API, configure the audience and add
+                          yourself as a test user if testing. Create a Desktop
+                          app OAuth client with Gmail read-only access.
+                        </p>
+                      ) : (
+                        <>
+                          <p>
+                            In{" "}
+                            <a
+                              href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Microsoft Entra ↗
+                            </a>
+                            , register an app for organizational and personal
+                            accounts. Add delegated Mail.Read and User.Read.
+                            Under Mobile and desktop applications add this
+                            redirect URI.
+                          </p>
+                          <code>{mail.redirect}</code>
+                        </>
+                      )}
+                      <label>
+                        Application client ID
+                        <input name="client" autoComplete="off" required />
+                      </label>
+                      {provider === "gmail" && (
+                        <label>
+                          Desktop client secret
+                          <input
+                            type="password"
+                            name="secret"
+                            autoComplete="off"
+                            required
+                          />
+                        </label>
+                      )}
+                      <small>
+                        Use app credentials, never your mailbox password.
+                        Shortlist stores credentials in macOS Keychain.
+                      </small>
+                    </>
+                  )}
+                  <p>
+                    Matching happens locally. Shortlist saves relevant subjects,
+                    senders, dates and short excerpts on this Mac. No mail goes
+                    to Codex.
+                  </p>
+                  {(provider !== "apple" || accounts.length > 0) && (
+                    <button type="submit" className="primary">
+                      Connect {names[provider]}
+                      <ChevronRight />
+                    </button>
+                  )}
+                </form>
+              )}
+            </>
           )}
           <div role="status" className={error ? "error" : ""}>
             {busy || error || note}

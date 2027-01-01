@@ -2,6 +2,20 @@
 
 A single-user job tracker and application assistant for macOS. Run locally with Node 24+, Google Chrome, and a signed-in Codex CLI on your PATH. Tested with Node 26. Set CODEX_BIN to the executable path if needed.
 
+## Hosted workspace
+
+Try the [interactive demo](https://shortlist.oddfolder.com/demo) with fictional jobs. It resets on reload. For your own tracker, quit any other Shortlist server or Mac app. Run this command each time you want to work in the hosted page.
+
+```sh
+npx @oddfolder/shortlist@latest --web
+```
+
+Open [Connect your Mac](https://shortlist.oddfolder.com/app) in Chrome, choose Connect and allow local network access. Paste the private code from Terminal into the workspace. Keep the terminal open. Reloading requires the same code. Control-C stops the server and invalidates the code. Close the tab to clear the displayed data. If your browser blocks embedded loopback connections, use Open locally.
+
+Only --web opts into embedding at https://shortlist.oddfolder.com. The personal dashboard is a separate loopback document. It signals readiness to the parent, never sending the pairing code or tracker data. The public website can serve different content in future, so only enter codes on a trusted page. Use the direct local URL for independent access. The default CLI and desktop modes keep their existing local-only behavior without the extra pairing step. People using the same macOS login share the same local files. This is not a cloud backup or cross-device sync service.
+
+For development, `npm run site` builds only the public pages and sample dashboard into .site. Deploy only that output. Run `npm run build && npm test` before publishing the CLI. The two-workspace browser test uses temporary files and two separate ports.
+
 ## Quick start
 
 Run `npx @oddfolder/shortlist` and open http://127.0.0.1:4317. For optional voice transcription, run `npx @oddfolder/shortlist --setup-voice` once. The npm launcher keeps the voice installation in ~/.shortlist/voice across upgrades.

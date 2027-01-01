@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Shortlist — A private job tracker for Mac</title>
+    <meta
+      name="description"
+      content="Track applications, review inbox updates and draft answers in your own voice. Your workspace runs on your Mac. Try a sample tracker in your browser."
+    />
+    <link rel="icon" href="/small.png" />
+    <link rel="canonical" href="https://shortlist.oddfolder.com/" />
+    <link rel="stylesheet" href="/site.css" />
+    <script defer src="/site.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/"><img src="/small.png" alt="" />Shortlist</a>
+      <nav>
+        <a href="#privacy">Privacy</a
+        ><a href="https://github.com/OddFolder/shortlist">GitHub ↗</a
+        ><a class="pill" href="/app">Open app →</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <h1>Your job search,<br /><em>in one place.</em></h1>
+        <p>
+          Track every application, catch interview invites and draft answers in
+          your own voice. Your workspace lives on your Mac.
+        </p>
+        <div class="choices">
+          <a class="primary" href="/app">Get started <span>→</span></a
+          ><a class="pill" href="/demo"
+            ><svg
+              width="15"
+              height="16"
+              viewBox="0 0 15 16"
+              fill="currentColor"
+            >
+              <path d="M2 2Q2 0 4 1L14 7Q15 8 14 9L4 15Q2 16 2 14Z" />
+            </svg>
+            Try the demo</a
+          >
+        </div>
+      </section>
+      <div class="scene" aria-hidden="true"></div>
+      <section class="window" aria-label="Try Shortlist with sample jobs">
+        <div class="titlebar">
+          <i></i><span>Interactive demo</span><a href="/demo">Expand ↗</a>
+        </div>
+        <iframe
+          loading="eager"
+          src="/preview"
+          title="Sample application tracker"
+          allow="microphone 'none'; camera 'none'"
+        ></iframe>
+      </section>
+      <section class="walk">
+        <h2>Try a day in Shortlist.</h2>
+        <div class="steps">
+          <article>
+            <b>01</b>
+            <h3>Follow a lead</h3>
+            <p>
+              Open a role, add a note and set a follow-up date. Filter by stage
+              to see where things stand.
+            </p>
+          </article>
+          <article>
+            <b>02</b>
+            <h3>Check your inbox</h3>
+            <p>
+              Open Inbox and review the invitation from Fieldwork. Update the
+              job to move it into Interview.
+            </p>
+          </article>
+          <article>
+            <b>03</b>
+            <h3>Answer a question</h3>
+            <p>
+              Choose Action required to fill in a missing detail. Personal
+              declarations stay yours to complete.
+            </p>
+          </article>
+        </div>
+        <a href="/demo">Open the full demo →</a>
+      </section>
+      <section id="privacy">
+        <div>
+          <h2>One Mac.<br />Your workspace.</h2>
+          <a class="primary" href="/app">Connect your Mac →</a>
+        </div>
+        <div>
+          <details open>
+            <summary>Where does my information go?</summary>
+            <p>
+              The site shows the app running on your Mac in a separate browser
+              frame. Your tracker, résumé and transcripts stay in local files.
+              Odd Folder doesn’t store them. People using the same macOS account
+              share those files.
+            </p>
+          </details>
+          <details>
+            <summary>What do I need to run it?</summary>
+            <p>
+              Install Node.js 24 or later on macOS, then follow the Terminal
+              instructions in Open app. Keep the command running while you work.
+              Chrome is recommended. No Shortlist account is required. The demo
+              uses fictional data and resets on reload.
+            </p>
+          </details>
+          <details>
+            <summary>What does Codex see?</summary>
+            <p>
+              Sign in to the Codex CLI with your own account. Searches send your
+              query to Codex. Drafting shares your profile, résumé text and
+              application details. Review drafts before filling a form, and
+              submit it yourself. Your plan’s usage limits apply.
+            </p>
+          </details>
+          <details>
+            <summary>How do the interview and inbox work?</summary>
+            <p>
+              Run <code>npx @oddfolder/shortlist --setup-voice</code> for local
+              transcription of 20 voice prompts. Connect Apple Mail or configure
+              Gmail or Outlook in Inbox. Shortlist suggests changes from
+              recruiting messages for you to review.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="https://oddfolder.com">Made by Odd Folder ↗</a
+      ><a href="https://www.npmjs.com/package/@oddfolder/shortlist">npm ↗</a>
+    </footer>
+  </body>
+</html>

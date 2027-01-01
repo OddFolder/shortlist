@@ -1,3 +1,5 @@
+import Pair from "./Pair";
+import { demo, ask, localFetch } from "./web-session";
 import { Connection } from "./Connection";
 import Voice from "./Voice.jsx";
 import Actions from "./ActionQueue.jsx";
@@ -82,8 +84,9 @@ const details = [
   "Additional instructions",
 ];
 async function api(route, data) {
+  if (demo) return (await import("./sample.js")).sample(route, data);
   const file = data instanceof FormData;
-  const r = await fetch(
+  const r = await localFetch(
     "/api/" + route,
     data
       ? {
@@ -265,7 +268,7 @@ function App() {
         set(data);
         if (location.hash === "#voice") {
           P({ ...data.profile });
-          history.replaceState(null, "", "/");
+          history.replaceState(null, "", location.pathname);
         }
       })
       .catch((e) => E(e.message));
@@ -595,7 +598,7 @@ function App() {
           {...{ items, db, api, set, open, run, saveJob, busy, error }}
           close={() => {
             showTasks(false);
-            history.replaceState(null, "", "/");
+            history.replaceState(null, "", location.pathname);
             E("");
           }}
         />
@@ -605,7 +608,7 @@ function App() {
           {...{ mail, setMail, api, jobs, set }}
           close={() => {
             showInbox(false);
-            history.replaceState(null, "", "/");
+            history.replaceState(null, "", location.pathname);
           }}
         />
       )}
@@ -644,8 +647,9 @@ function App() {
                     />
                   </label>
                   <p>
-                    Codex uses this search text to find public postings. Check
-                    the details before applying.
+                    {demo
+                      ? "Preview a sample result. This demo doesn’t send your search to Codex."
+                      : "Codex uses this search text to find public postings. Check the details before applying."}
                   </p>
                   <button
                     className="primary"
@@ -658,7 +662,7 @@ function App() {
                     }
                   >
                     <Search />
-                    Search with Codex
+                    {demo ? "Show sample result" : "Search with Codex"}
                   </button>
                   {results?.length === 0 && (
                     <p>No verified roles found. Try broader search terms.</p>
@@ -672,11 +676,15 @@ function App() {
                         {r.location} — {r.summary}
                       </p>
                       <div className="row">
-                        <a href={r.url} target="_blank" rel="noreferrer">
-                          {new URL(r.url).hostname} ↗
-                        </a>
-                        {jobs.some(
-                          (j) => j.url?.split("?")[0] === r.url.split("?")[0],
+                        {r.url && (
+                          <a href={r.url} target="_blank" rel="noreferrer">
+                            {new URL(r.url).hostname} ↗
+                          </a>
+                        )}
+                        {jobs.some((j) =>
+                          r.url
+                            ? j.url?.split("?")[0] === r.url.split("?")[0]
+                            : j.company === r.company && j.title === r.title,
                         ) ? (
                           <small>Already tracked</small>
                         ) : (
@@ -896,9 +904,9 @@ function Job({ mail, job: j, J, saveJob, run, resume, N, db }) {
       if (!j.company?.trim()) throw Error("Enter the company first.");
       if (
         questions.some((q) => q.origin && q.answer) &&
-        !confirm(
+        !(await ask(
           "Rescanning replaces detected fields. Only answers with matching positions and labels will carry over. Continue?",
-        )
+        ))
       )
         return;
       const data = await api("scan", { job: j, fresh });
@@ -1181,9 +1189,9 @@ function Job({ mail, job: j, J, saveJob, run, resume, N, db }) {
                   onClick={() =>
                     run("Filling form…", async () => {
                       if (
-                        !confirm(
+                        !(await ask(
                           "Send the reviewed answers and selected files to the open form?",
-                        )
+                        ))
                       )
                         return;
                       await saveJob(j);
@@ -1210,8 +1218,8 @@ function Job({ mail, job: j, J, saveJob, run, resume, N, db }) {
       <div className="row actions">
         {exists ? (
           <button
-            onClick={() =>
-              confirm("Remove this job from your tracker?") &&
+            onClick={async () =>
+              (await ask("Remove this job from your tracker?")) &&
               run("Removing…", () => saveJob({ ...j, remove: true }, true))
             }
           >
@@ -1232,4 +1240,12 @@ function Job({ mail, job: j, J, saveJob, run, resume, N, db }) {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(
+  location.pathname === "/web" && !demo ? (
+    <Pair>
+      <App />
+    </Pair>
+  ) : (
+    <App />
+  ),
+);

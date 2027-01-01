@@ -29,7 +29,8 @@ export function Connection({ initial, api, show, toggle, blocked }) {
   const online = info?.mode === "chatgpt" || info?.mode === "other";
   function close() {
     toggle(false);
-    if (location.hash === "#connection") history.replaceState(null, "", "/");
+    if (location.hash === "#connection")
+      history.replaceState(null, "", location.pathname);
   }
   if (!info) return null;
   const label =

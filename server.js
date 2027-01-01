@@ -24,6 +24,8 @@ function save() {
   fs.renameSync(db + ".tmp", db);
 }
 const app = express();
+const pairing = process.env.SHORTLIST_WEB === "1" ? crypto.randomUUID() : null;
+const site = "https://shortlist.oddfolder.com";
 app.use((req, res, next) => {
   if (
     (req.headers.host !== "127.0.0.1:" + port &&
@@ -39,8 +41,28 @@ app.use((req, res, next) => {
     "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'",
   );
   res.set("Cache-Control", "no-store");
+  if (pairing && req.path === "/web" && req.method === "GET") {
+    res.set(
+      "Content-Security-Policy",
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; frame-ancestors " +
+        site +
+        "; object-src 'none'; base-uri 'none'",
+    );
+    return res.sendFile(path.resolve("dist/index.html"));
+  }
+  if (
+    pairing &&
+    req.path !== "/api/health" &&
+    /^\/api(?:\/|$)/i.test(req.path) &&
+    req.get("X-Shortlist-Key") !== pairing
+  )
+    return res.status(401).json({ error: "Pair with this Mac first." });
   next();
 });
+if (pairing) {
+  app.post("/api/pair", (req, res) => res.sendStatus(204));
+  app.get("/", (req, res) => res.redirect("/web"));
+}
 app.get("/api/health", (req, res) => res.send("Shortlist"));
 app.use(express.static("dist"), express.json({ limit: "4mb" }));
 voice(app);
@@ -185,6 +207,24 @@ app.post("/api/fill", async (req, res) => {
 app.use((err, req, res, next) =>
   res.status(400).json({ error: err.message.split("\n")[0] }),
 );
-app.listen(port, "127.0.0.1", () =>
-  console.log("Shortlist at http://127.0.0.1:" + port),
-);
+app
+  .listen(port, "127.0.0.1", () => {
+    console.log("Shortlist at http://127.0.0.1:" + port);
+    if (pairing)
+      console.log(
+        "Open " +
+          site +
+          "/app in Chrome on this Mac. Keep this window open.\nPrivate pairing code: " +
+          pairing +
+          "\nPress Control-C to disconnect.",
+      );
+  })
+  .on("error", (err) => {
+    if (err.code !== "EADDRINUSE") throw err;
+    console.error(
+      "Port " +
+        port +
+        " is busy. Quit the running Shortlist app or stop its server before restarting.",
+    );
+    process.exit(1);
+  });

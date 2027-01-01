@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Shortlist · My workspace</title>
+    <link rel="icon" href="/small.png" />
+    <link rel="stylesheet" href="/site.css" />
+    <script src="/site.js" defer></script>
+  </head>
+  <body class="workspace">
+    <nav>
+      <a href="/">← Shortlist</a><span>Private workspace</span
+      ><a href="http://127.0.0.1:4317/" target="_blank" rel="noreferrer"
+        >Open locally ↗</a
+      >
+    </nav>
+    <main class="setup">
+      <section>
+        <img src="/small.png" width="64" alt="" />
+        <h1>Connect your Mac</h1>
+        <p>
+          Quit any running copy of Shortlist. In Terminal, run this command with
+          <a
+            href="https://nodejs.org/en/download"
+            target="_blank"
+            rel="noreferrer"
+            >Node.js 24+</a
+          >
+          installed.
+        </p>
+        <div class="command">
+          <code>npx @oddfolder/shortlist@latest --web</code
+          ><button data-copy>Copy</button>
+        </div>
+        <p>
+          Keep Terminal open. Click Connect, allow local network access if
+          asked, then paste the code into the workspace. Use Chrome on the same
+          Mac.
+        </p>
+        <button id="connect" class="primary">Connect to Shortlist →</button>
+        <p id="feedback" role="status"></p>
+        <a href="/demo">Explore the demo first</a>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Mic, Volume2, Square, RotateCcw, ShieldCheck } from "lucide-react";
 
+import { localFetch, demo } from "./web-session";
 function asWave(blocks, rate) {
   const samples = new Float32Array(blocks.length * 2048);
   blocks.forEach((b, i) => samples.set(b, i * 2048));
@@ -58,6 +59,7 @@ export default function Voice({
     if (!s) return;
     clearTimeout(s.timer);
     s.player?.pause();
+    if (s.url) URL.revokeObjectURL(s.url);
     s.stream?.getTracks().forEach((t) => t.stop());
     s.ctx?.close().catch(() => {});
     s.node?.disconnect();
@@ -79,7 +81,11 @@ export default function Voice({
     stop();
     E(msg);
   }
-  function begin(ask) {
+  async function begin(ask) {
+    if (demo)
+      return E(
+        "Use typed sample answers here. Voice interviews run on your Mac.",
+      );
     cancel();
     const s = { blocks: [], abort: new AbortController() };
     ref.current = s;
@@ -90,7 +96,19 @@ export default function Voice({
     L(0);
     if (!ask) return listen(s);
     set("asking");
-    const player = (s.player = new Audio("/api/voice/" + idx));
+    let source = "/api/voice/" + idx;
+    if (location.pathname === "/web") {
+      try {
+        const res = await localFetch(source, { signal: s.abort.signal });
+        if (!res.ok) throw Error();
+        const blob = await res.blob();
+        if (s !== ref.current) return;
+        source = s.url = URL.createObjectURL(blob);
+      } catch {
+        return fail(s, "Unable to play the question. Check the local service.");
+      }
+    }
+    const player = (s.player = new Audio(source));
     player.onended = () => {
       if (s === ref.current) s.timer = setTimeout(() => listen(s), 350);
     };
@@ -161,7 +179,7 @@ export default function Voice({
         "No clear speech detected. Move closer to the microphone and try again.",
       );
     try {
-      const response = await fetch("/api/transcribe", {
+      const response = await localFetch("/api/transcribe", {
         method: "POST",
         headers: { "Content-Type": "audio/wav" },
         body: asWave(s.blocks, s.ctx.sampleRate),
